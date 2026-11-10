@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}EduSeva — Table to MCQ Engine{% endblock %}
+{% block page_title %}Table to MCQ{% endblock %}
+{% block breadcrumb %}Table to MCQ{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/table_to_mcq.css') }}">
+<style>
+    .mcq-engine {
+        max-width: 1100px;
+        margin: 0 auto;
+    }
+
+    /* ── Tabs ───────────────────────────────────────────────── */
+    .stage-tabs {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 20px;
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 4px;
+        border: 1px solid var(--border);
+    }
+
+    .stage-tab {
+        flex: 1;
+        padding: 10px 16px;
+        border: none;
+        background: transparent;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+        cursor: pointer;
+        border-radius: var(--radius-sm);
+        transition: all 0.2s;
+        text-align: center;
+    }
+
+    .stage-tab:hover {
+        color: var(--text);
+        background: var(--bg);
+    }
+
+    .stage-tab.active {
+        background: linear-gradient(135deg, var(--primary), #7c3aed);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(79, 70, 229, .35);
+    }
+
+    .stage-tab .tab-num {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        line-height: 20px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, .2);
+        font-size: 10px;
+        font-weight: 800;
+        margin-right: 6px;
+        text-align: center;
+    }
+
+    .stage-tab:not(.active) .tab-num {
+        background: var(--border);
+        color: var(--text-muted);
+    }
+
+    .stage-panel {
+        display: none;
+    }
+
+    .stage-panel.active {
+        display: block;
+        animation: fadeInUp .3s ease;
+    }
+
+    /* ── Card ───────────────────────────────────────────────── */
+    .mcq-card {
+        background: var(--surface);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border);
+        padding: 24px;
+        box-shadow: var(--shadow);
+    }
+
+    .mcq-card-title {
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .mcq-card-sub {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 18px;
+    }
+</style>
+{% endblock %}
+<div class="mcq-engine">
+    <!-- Stage 1: Upload -->
+    <div class="stage-tabs">
+        <button class="stage-tab active" data-stage="1"><span class="tab-num">1</span>Upload</button>
+        <button class="stage-tab" data-stage="2"><span class="tab-num">2</span>Process</button>
+        <button class="stage-tab" data-stage="3"><span class="tab-num">3</span>Split/Download</button>
+    </div>
+
+    <div class="stage-panel active" id="stage-1">
+        <div class="mcq-card">
+            <div class="mcq-card-title">Stage 1 - Input</div>
+            <div class="mcq-card-sub">Upload a .docx file or paste raw MCQ text.</div>
+
+            <div class="upload-section">
+                <label for="input_file" class="block mb-2">Upload File (.txt or .docx)</label>
+                <div class="file-input-wrapper">
+                    <input type="file" name="input_file" id="input_file" class="hidden-input">
+                    <label for="input_file" class="file-drag-drop">
+                        <span class="drag-icon">📄</span>
+                        <span>Drop file here or <span class="text-primary">browse</span></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <label for="input_text" class="block mb-2">Or Paste MCQs Directly</label>
+                <textarea name="input_text" id="input_text" rows="8" class="w-full p-2 border rounded"
+                          placeholder="Paste your MCQs here... (supports Question-, ref-, OA-... formats)"></textarea>
+            </div>
+
+            <div class="mt-4">
+                <label for="output_filename" class="block mb-2">Output Filename</label>
+                <input type="text" name="output_filename" id="output_filename" class="w-full p-2 border rounded"
+                       value="Converted_MCQs.docx" required>
+            </div>
+        </div>
+    </div>
+
+    <div class="stage-panel" id="stage-2">
+        <div class="mcq-card">
+            <div class="mcq-card-title">Stage 2 - Processing</div>
+            <div class="mcq-card-sub">Configure how the MCQs are generated.</div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block mb-2">Shuffle Options</label>
+                    <select name="shuffle" class="w-full p-2 border rounded">
+                        <option value="smart">Smart Shuffle</option>
+                        <option value="random">Random Shuffle</option>
+                        <option value="keep">Keep Original Order</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block mb-2">Include Explanations</label>
+                    <select name="explanations" class="w-full p-2 border rounded">
+                        <option value="false">No</option>
+                        <option value="true">Yes</option>
+                    </select>
+                </div>
+                <div class="col-span-2">
+                    <label class="block mb-2">Format</label>
+                    <select name="format" class="w-full p-2 border rounded">
+                        <option value="docx">DOCX</option>
+                        <option value="pdf">PDF</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="stage-panel" id="stage-3">
+        <div class="mcq-card">
+            <div class="mcq-card-title">Stage 3 - Split/Download</div>
+            <div class="mcq-card-sub">Split the output into multiple files or download as one.</div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block mb-2">Split into N parts</label>
+                    <input type="number" name="split_parts" class="w-full p-2 border rounded" value="1" min="1">
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-primary w-full">Process & Download</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <input type="hidden" name="stage" value="2">
+</div>
+</html>
