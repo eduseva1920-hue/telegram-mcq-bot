@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Settings — Telegram Bot — EduSeva{% endblock %}
+{% block page_title %}Telegram MCQ Bot{% endblock %}
+{% block breadcrumb %}Telegram Bot › Settings{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/telegram_bot.css') }}">
+{% endblock %}
+
+{% block content %}
+<!-- Sub-navigation -->
+<nav class="tg-subnav fade-in">
+    <a href="{{ url_for('telegram_bot.index') }}" class="tg-subnav-link">
+        <span class="material-symbols-rounded" style="font-size:18px;">quiz</span> Import & Post
+    </a>
+    <a href="{{ url_for('telegram_bot.logs_page') }}" class="tg-subnav-link">
+        <span class="material-symbols-rounded" style="font-size:18px;">receipt_long</span> Logs
+    </a>
+    <a href="{{ url_for('telegram_bot.settings_page') }}" class="tg-subnav-link active">
+        <span class="material-symbols-rounded" style="font-size:18px;">settings</span> Settings
+    </a>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     BOT CONFIGURATION
+     ═══════════════════════════════════════════════════════════════ -->
+<div class="tg-settings-card fade-in">
+    <div class="tg-settings-card-header">
+        <div class="tg-card-icon"><span class="material-symbols-rounded" style="font-size:22px;">smart_toy</span></div>
+        <div>
+            <h3>Bot Configuration</h3>
+            <div class="tg-card-desc">Configure your Telegram bot connection</div>
+        </div>
+    </div>
+    <div class="tg-settings-card-body">
+        <div class="tg-form-group">
+            <label class="tg-form-label" for="tgBotName">Bot Display Name</label>
+            <input type="text" class="eduseva-input" id="tgBotName" placeholder="EduSeva Bot">
+        </div>
+        <div class="tg-form-group">
+            <label class="tg-form-label">Bot Token (Environment Variable)</label>
+            <div class="tg-token-display">
+                <span id="tgTokenEnvKey">TELEGRAM_BOT_TOKEN</span>
+                <span class="tg-token-mask">••••••••••</span>
+                <span class="tg-token-status" id="tgTokenStatus">Checking…</span>
+            </div>
+            <div class="tg-form-hint">Token is read from environment variable — never stored in database.</div>
+        </div>
+        <div class="tg-settings-actions">
+            <button class="btn btn-primary" id="tgSaveConfigBtn" type="button">
+                <span class="material-symbols-rounded" style="font-size:16px;">save</span> Save
+            </button>
+            <button class="btn btn-outline" id="tgTestConnBtn" type="button">
+                <span class="material-symbols-rounded" style="font-size:16px;">wifi_tethering</span> Test Connection
+            </button>
+            <span id="tgTestResult" style="font-size:13px;font-weight:600;margin-left:8px;"></span>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TARGET MANAGEMENT
+     ═══════════════════════════════════════════════════════════════ -->
+<div class="tg-settings-card fade-in">
+    <div class="tg-settings-card-header">
+        <div class="tg-card-icon"><span class="material-symbols-rounded" style="font-size:22px;">forum</span></div>
+        <div>
+            <h3>Target Management</h3>
+            <div class="tg-card-desc">Channels and groups where the bot posts quiz polls</div>
+        </div>
+    </div>
+    <div class="tg-settings-card-body" style="padding:0;">
+        <div class="tg-table-wrap">
+            <table class="tg-target-table" id="tgTargetTable">
+                <thead>
+                    <tr>
+                        <th>Chat ID</th>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Verification</th>
+                        <th>Last Verified</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tgTargetBody">
+                    <tr><td colspan="6" class="tg-empty-state"><div class="tg-empty-icon"><span class="material-symbols-rounded">forum</span></div><div class="tg-empty-title">No targets configured</div><div class="tg-empty-desc">Add a channel or group below.</div></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <!-- Add target form -->
+        <div class="tg-add-target-form">
+            <div class="tg-form-group">
+                <label class="tg-form-label" for="tgNewChatId">Chat ID</label>
+                <input type="text" class="eduseva-input" id="tgNewChatId" placeholder="-1001234567890">
+            </div>
+            <div class="tg-form-group">
+                <label class="tg-form-label" for="tgNewChatTitle">Display Title</label>
+                <input type="text" class="eduseva-input" id="tgNewChatTitle" placeholder="My Channel">
+            </div>
+            <button class="btn btn-primary" id="tgAddTargetBtn" type="button" style="margin-bottom:0;height:40px;">
+                <span class="material-symbols-rounded" style="font-size:16px;">add</span> Add
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SCHEDULER SETTINGS
+     ═══════════════════════════════════════════════════════════════ -->
+<div class="tg-settings-card tg-scheduler-card fade-in">
+    <div class="tg-settings-card-header">
+        <div class="tg-card-icon"><span class="material-symbols-rounded" style="font-size:22px;">schedule</span></div>
+        <div>
+            <h3>Scheduler Settings</h3>
+            <div class="tg-card-desc">Configure automated daily quiz posting</div>
+        </div>
+    </div>
+    <div class="tg-settings-card-body">
+        <div class="tg-form-group">
+            <div class="tg-toggle-wrap">
+                <label class="tg-toggle">
+                    <input type="checkbox" id="tgSchedulerEnabled">
+                    <span class="tg-toggle-slider"></span>
+                </label>
+                <span class="tg-toggle-label" id="tgSchedulerLabel">Scheduler Disabled</span>
+            </div>
+        </div>
+        <div class="tg-form-row">
+            <div class="tg-form-group">
+                <label class="tg-form-label" for="tgPostHour">Posting Time (24hr)</label>
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <select class="eduseva-select" id="tgPostHour" style="width:80px;"></select>
+                    <span style="font-weight:700;color:var(--text-muted);">:</span>
+                    <select class="eduseva-select" id="tgPostMinute" style="width:80px;">
+                        <option value="0">00</option>
+                        <option value="15">15</option>
+                        <option value="30">30</option>
+                        <option value="45">45</option>
+                    </select>
+                </div>
+            </div>
+            <div class="tg-form-group">
+                <label class="tg-form-label" for="tgQuestionsPerDay">Questions Per Day</label>
+                <input type="number" class="eduseva-input" id="tgQuestionsPerDay" min="1" max="50" value="5" style="width:100px;">
+            </div>
+        </div>
+
+        <!-- Scheduler Meta -->
+        <div class="tg-scheduler-meta" id="tgSchedulerMeta">
+            <div class="tg-meta-item">
+                <span class="tg-meta-label">Last Run</span>
+                <span class="tg-meta-value" id="tgLastRun">Never</span>
+            </div>
+            <div class="tg-meta-item">
+                <span class="tg-meta-label">Next Run</span>
+                <span class="tg-meta-value" id="tgNextRun">Not scheduled</span>
+            </div>
+            <div class="tg-meta-item">
+                <span class="tg-meta-label">Timezone</span>
+                <span class="tg-meta-value" id="tgTimezone">Asia/Kolkata</span>
+            </div>
+        </div>
+
+        <div class="tg-settings-actions">
+            <button class="btn btn-primary" id="tgSaveSchedulerBtn" type="button">
+                <span class="material-symbols-rounded" style="font-size:16px;">save</span> Save Settings
+            </button>
+            <button class="btn btn-outline" id="tgRunNowBtn" type="button">
+                <span class="material-symbols-rounded" style="font-size:16px;">play_arrow</span> Run Now (Manual)
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/telegram_settings.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Telegram MCQ Bot — EduSeva{% endblock %}
+{% block page_title %}Telegram MCQ Bot{% endblock %}
+{% block breadcrumb %}Telegram Bot{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/telegram_bot.css') }}">
+{% endblock %}
+
+{% block content %}
+<!-- Sub-navigation -->
+<nav class="tg-subnav fade-in">
+    <a href="{{ url_for('telegram_bot.index') }}" class="tg-subnav-link active">
+        <span class="material-symbols-rounded" style="font-size:18px;">quiz</span> Import & Post
+    </a>
+    <a href="{{ url_for('telegram_bot.logs_page') }}" class="tg-subnav-link">
+        <span class="material-symbols-rounded" style="font-size:18px;">receipt_long</span> Logs
+    </a>
+    <a href="{{ url_for('telegram_bot.settings_page') }}" class="tg-subnav-link">
+        <span class="material-symbols-rounded" style="font-size:18px;">settings</span> Settings
+    </a>
+</nav>
+
+<!-- Stats Strip -->
+<div class="tg-stats-strip fade-in" id="tgStatsStrip">
+    <div class="tg-stat-item">
+        <div class="tg-stat-icon queued"><span class="material-symbols-rounded">schedule_send</span></div>
+        <div><div class="tg-stat-value" id="tgStatQueued">—</div><div class="tg-stat-label">Queued</div></div>
+    </div>
+    <div class="tg-stat-item">
+        <div class="tg-stat-icon sent"><span class="material-symbols-rounded">check_circle</span></div>
+        <div><div class="tg-stat-value" id="tgStatSent">—</div><div class="tg-stat-label">Sent</div></div>
+    </div>
+    <div class="tg-stat-item">
+        <div class="tg-stat-icon failed"><span class="material-symbols-rounded">error</span></div>
+        <div><div class="tg-stat-value" id="tgStatFailed">—</div><div class="tg-stat-label">Failed</div></div>
+    </div>
+    <div class="tg-stat-item">
+        <div class="tg-stat-icon pending"><span class="material-symbols-rounded">pending</span></div>
+        <div><div class="tg-stat-value" id="tgStatPending">—</div><div class="tg-stat-label">Pending</div></div>
+    </div>
+</div>
+
+<!-- Recent Batches Strip -->
+<div class="tg-batch-strip fade-in" id="tgBatchStrip" style="display:none;"></div>
+
+<!-- Input Section -->
+<div class="edu-card tg-input-section fade-in">
+    <div class="tg-input-header-row">
+        <h3 class="tg-section-title" style="margin-bottom:0;">
+            <span class="material-symbols-rounded">upload_file</span> Import MCQs (Upload Table .docx / .md / .mdb or Paste Text)
+        </h3>
+        <div class="tg-input-mode-tabs" role="tablist">
+            <button type="button" class="tg-mode-tab active" id="tgTabFileBtn" data-mode="file">
+                <span class="material-symbols-rounded" style="font-size:16px;">table_view</span>
+                Upload File (.docx / .md / .mdb / .txt)
+            </button>
+            <button type="button" class="tg-mode-tab" id="tgTabPasteBtn" data-mode="paste">
+                <span class="material-symbols-rounded" style="font-size:16px;">edit_note</span>
+                Paste Text
+            </button>
+        </div>
+    </div>
+
+    <!-- Mode 1: File Upload (.docx Table, .md, .mdb, .txt, .json) -->
+    <div id="tgFileUploadPanel" class="tg-input-panel">
+        <div class="tg-upload-zone" id="tgUploadZone">
+            <input type="file" id="tgFileInput" accept=".docx,.doc,.md,.markdown,.mdb,.txt,.json" multiple>
+            <div class="tg-upload-icon">
+                <span class="material-symbols-rounded" style="font-size:38px;color:var(--tg-accent);">cloud_upload</span>
+            </div>
+            <div class="tg-upload-title">
+                Drop your <strong>Table .docx</strong>, <strong>.md / .mdb</strong>, or <strong>.txt</strong> file(s) here, or <span style="color:var(--tg-accent);text-decoration:underline;">browse</span>
+            </div>
+            <div class="tg-upload-sub">
+                Supports EduSeva Table-to-MCQ <code>.docx</code> tables (Question / Option / Answer / Solution), Classplus tables, <code>.md</code> / <code>.mdb</code> files (<code>Q- / O1-..O4- / ANS-</code> or <code>Question- / OA-..OD- / Answer-</code>), and <code>.json</code>
+            </div>
+            <div class="tg-selected-files" id="tgSelectedFiles" style="display:none;"></div>
+        </div>
+        <div class="tg-input-actions">
+            <button class="tg-btn-parse" id="tgParseFileBtn" type="button" disabled>
+                <span class="material-symbols-rounded" style="font-size:18px;">table_chart</span>
+                Upload &amp; Parse File(s)
+            </button>
+            <button class="tg-btn-clear-file" id="tgClearFileBtn" type="button" style="display:none;">
+                <span class="material-symbols-rounded" style="font-size:16px;">close</span>
+                Clear
+            </button>
+            <span class="tg-parse-hint">Select one or more <code>.docx</code> table files or <code>.md</code> / <code>.mdb</code> files to parse into preview</span>
+        </div>
+    </div>
+
+    <!-- Mode 2: Raw Text Paste -->
+    <div id="tgPastePanel" class="tg-input-panel" style="display:none;">
+        <textarea id="tgRawInput" class="eduseva-textarea" rows="14" placeholder="Question- કમ્પ્યૂટરમાં કયું આઉટપુટ ડિવાઈસ નથી.
+ref- [Reference Needed]
+OA- ઓપ્ટિકલ સ્કેનર
+OB- મૉનિટર
+OC- પ્લોટર
+OD- પ્રિન્ટર
+Answer- A
+
+Or use Q- / O1- / O2- / O3- / O4- / ANS- / SOL- format..."></textarea>
+        <div class="tg-input-actions">
+            <button class="tg-btn-parse" id="tgParseBtn" type="button">
+                <span class="material-symbols-rounded" style="font-size:18px;">psychology</span>
+                Parse &amp; Preview Text
+            </button>
+            <span class="tg-parse-hint">Supports Question-/OA-..OD-/Answer-, Q-/O1-..O4-/ANS-, Question*/Option*, or JSON</span>
+        </div>
+    </div>
+</div>
+
+<!-- Preview Section (hidden until parse) -->
+<div class="tg-preview-section" id="tgPreviewSection" style="display:none;">
+    <div class="tg-preview-header">
+        <div class="tg-preview-title">
+            <span class="material-symbols-rounded" style="font-size:20px;color:var(--tg-accent);">preview</span>
+            Parsed Questions
+        </div>
+        <div class="tg-preview-stats">
+            <span class="valid-count" id="tgValidCount">0 valid</span>
+            <span style="color:var(--text-muted);">·</span>
+            <span class="invalid-count" id="tgInvalidCount">0 invalid</span>
+            <span style="color:var(--text-muted);">·</span>
+            <span class="total-count" id="tgTotalCount">0 total</span>
+        </div>
+    </div>
+    <div class="tg-table-wrap">
+        <table class="tg-preview-table" id="tgPreviewTable">
+            <thead>
+                <tr>
+                    <th class="tg-col-check"><input type="checkbox" class="tg-check" id="tgSelectAll" title="Select all"></th>
+                    <th class="tg-col-num">#</th>
+                    <th>Question</th>
+                    <th class="tg-cell-option">OA</th>
+                    <th class="tg-cell-option">OB</th>
+                    <th class="tg-cell-option">OC</th>
+                    <th class="tg-cell-option">OD</th>
+                    <th class="tg-col-answer">Ans</th>
+                    <th class="tg-col-status">Status</th>
+                    <th class="tg-col-actions"></th>
+                </tr>
+            </thead>
+            <tbody id="tgPreviewBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Approve Bar (shown when batch is 'parsed') -->
+<div class="tg-approve-bar" id="tgApproveBar" style="display:none;">
+    <span class="material-symbols-rounded" style="font-size:20px;color:var(--tg-accent);">verified</span>
+    <span class="tg-approve-text">Review the questions above. Click approve to finalize valid questions for posting.</span>
+    <button class="tg-btn-approve" id="tgApproveBtn" type="button">
+        <span class="material-symbols-rounded" style="font-size:16px;">check</span>
+        Approve Batch (<span id="tgApproveCount">0</span> valid)
+    </button>
+</div>
+
+<!-- Action Bar (shown when batch is 'approved') -->
+<div class="tg-action-bar" id="tgActionBar" style="display:none;">
+    <select class="eduseva-select" id="tgTargetSelect" title="Select target">
+        <option value="">— Select Target —</option>
+    </select>
+    <div class="tg-action-spacer"></div>
+    <button class="tg-btn-post post-now" id="tgPostNowBtn" type="button" disabled>
+        <span class="material-symbols-rounded" style="font-size:16px;">send</span> Post Now
+    </button>
+    <button class="tg-btn-post queue" id="tgQueueBtn" type="button" disabled>
+        <span class="material-symbols-rounded" style="font-size:16px;">schedule_send</span> Add to Queue
+    </button>
+</div>
+
+<!-- Recent Activity -->
+<div class="edu-card tg-recent-activity fade-in" id="tgRecentActivity" style="display:none;">
+    <h3 class="tg-section-title">
+        <span class="material-symbols-rounded">history</span> Recent Activity
+    </h3>
+    <div id="tgActivityList"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/telegram_bot.js') }}"></script>
+{% endblock %}

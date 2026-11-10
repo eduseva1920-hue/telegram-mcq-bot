@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Posting Logs — Telegram Bot — EduSeva{% endblock %}
+{% block page_title %}Telegram MCQ Bot{% endblock %}
+{% block breadcrumb %}Telegram Bot › Logs{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/telegram_bot.css') }}">
+{% endblock %}
+
+{% block content %}
+<!-- Sub-navigation -->
+<nav class="tg-subnav fade-in">
+    <a href="{{ url_for('telegram_bot.index') }}" class="tg-subnav-link">
+        <span class="material-symbols-rounded" style="font-size:18px;">quiz</span> Import & Post
+    </a>
+    <a href="{{ url_for('telegram_bot.logs_page') }}" class="tg-subnav-link active">
+        <span class="material-symbols-rounded" style="font-size:18px;">receipt_long</span> Logs
+    </a>
+    <a href="{{ url_for('telegram_bot.settings_page') }}" class="tg-subnav-link">
+        <span class="material-symbols-rounded" style="font-size:18px;">settings</span> Settings
+    </a>
+</nav>
+
+<!-- Summary Stats -->
+<div class="tg-stats-strip fade-in" id="tgLogStatsStrip">
+    <div class="tg-stat-item">
+        <div class="tg-stat-icon sent"><span class="material-symbols-rounded">check_circle</span></div>
+        <div><div class="tg-stat-value" id="tgLogSent">—</div><div class="tg-stat-label">Sent</div></div>
+    </div>
+    <div class="tg-stat-item">
+        <div class="tg-stat-icon failed"><span class="material-symbols-rounded">error</span></div>
+        <div><div class="tg-stat-value" id="tgLogFailed">—</div><div class="tg-stat-label">Failed</div></div>
+    </div>
+    <div class="tg-stat-item">
+        <div class="tg-stat-icon pending"><span class="material-symbols-rounded">pending</span></div>
+        <div><div class="tg-stat-value" id="tgLogPending">—</div><div class="tg-stat-label">Pending</div></div>
+    </div>
+    <div class="tg-stat-item">
+        <div class="tg-stat-icon queued"><span class="material-symbols-rounded">update</span></div>
+        <div><div class="tg-stat-value" id="tgLogRetry">—</div><div class="tg-stat-label">Retry</div></div>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="tg-filter-bar fade-in">
+    <div class="tg-filter-group">
+        <label class="tg-filter-label">Status</label>
+        <select class="eduseva-select" id="tgLogFilterStatus">
+            <option value="all">All</option>
+            <option value="success">Success</option>
+            <option value="failed">Failed</option>
+            <option value="timeout">Timeout</option>
+        </select>
+    </div>
+    <div class="tg-filter-group">
+        <label class="tg-filter-label">Target</label>
+        <select class="eduseva-select" id="tgLogFilterTarget">
+            <option value="all">All Targets</option>
+        </select>
+    </div>
+    <div class="tg-filter-spacer"></div>
+    <button class="tg-btn-filter" id="tgLogFilterBtn" type="button">
+        <span class="material-symbols-rounded" style="font-size:16px;">filter_list</span> Apply
+    </button>
+</div>
+
+<!-- Logs Table -->
+<div class="edu-card fade-in" style="padding:0;overflow:hidden;">
+    <div class="tg-table-wrap">
+        <table class="tg-log-table" id="tgLogTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Question</th>
+                    <th>Target</th>
+                    <th>Status</th>
+                    <th>Poll ID</th>
+                    <th>Error</th>
+                </tr>
+            </thead>
+            <tbody id="tgLogBody">
+                <tr><td colspan="6" class="tg-empty-state"><div class="tg-empty-icon"><span class="material-symbols-rounded">receipt_long</span></div><div class="tg-empty-title">No logs yet</div><div class="tg-empty-desc">Post some MCQs to see their delivery logs here.</div></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+<div class="tg-pagination" id="tgLogPagination" style="display:none;">
+    <button class="tg-pagination-btn" id="tgLogPrevBtn" type="button" disabled>
+        <span class="material-symbols-rounded" style="font-size:16px;">chevron_left</span> Previous
+    </button>
+    <span class="tg-pagination-info" id="tgLogPageInfo">Page 1 of 1</span>
+    <button class="tg-pagination-btn" id="tgLogNextBtn" type="button" disabled>
+        Next <span class="material-symbols-rounded" style="font-size:16px;">chevron_right</span>
+    </button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    'use strict';
+    const API = '/telegram/api';
+    let currentPage = 1, totalPages = 1;
+
+    // ── Init ──
+    document.addEventListener('DOMContentLoaded', () => {
+        loadStats();
+        loadTargetsFilter();
+        loadLogs();
+        document.getElementById('tgLogFilterBtn').addEventListener('click', () => { currentPage = 1; loadLogs(); });
+        document.getElementById('tgLogPrevBtn').addEventListener('click', () => { if (currentPage > 1) { currentPage--; loadLogs(); }});
+        document.getElementById('tgLogNextBtn').addEventListener('click', () => { if (currentPage < totalPages) { currentPage++; loadLogs(); }});
+    });
+
+    async function loadStats() {
+        try {
+            const r = await fetch(`${API}/queue-status`);
+            const d = await r.json();
+            document.getElementById('tgLogSent').textContent = d.sent || 0;
+            document.getElementById('tgLogFailed').textContent = d.failed || 0;
+            document.getElementById('tgLogPending').textContent = (d.pending || 0) + (d.scheduled || 0);
+            document.getElementById('tgLogRetry').textContent = d.retry_pending || 0;
+        } catch(e) { console.error('Stats error', e); }
+    }
+
+    async function loadTargetsFilter() {
+        try {
+            const r = await fetch(`${API}/targets`);
+            const d = await r.json();
+            const sel = document.getElementById('tgLogFilterTarget');
+            (d.targets || []).forEach(t => {
+                const o = document.createElement('option');
+                o.value = t.id;
+                o.textContent = t.chat_title || t.chat_id;
+                sel.appendChild(o);
+            });
+        } catch(e) { console.error('Targets error', e); }
+    }
+
+    async function loadLogs() {
+        const status = document.getElementById('tgLogFilterStatus').value;
+        const target = document.getElementById('tgLogFilterTarget').value;
+        let url = `${API}/logs?page=${currentPage}&per_page=25`;
+        if (status !== 'all') url += `&status=${status}`;
+        if (target !== 'all') url += `&target_id=${target}`;
+
+        try {
+            const r = await fetch(url);
+            const d = await r.json();
+            totalPages = d.pages || 1;
+            renderLogs(d.logs || []);
+            updatePagination();
+        } catch(e) { console.error('Logs error', e); }
+    }
+
+    function renderLogs(logs) {
+        const tbody = document.getElementById('tgLogBody');
+        if (!logs.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="tg-empty-state"><div class="tg-empty-icon"><span class="material-symbols-rounded">receipt_long</span></div><div class="tg-empty-title">No logs found</div></td></tr>';
+            return;
+        }
+        tbody.innerHTML = logs.map(l => {
+            const date = l.posted_at ? new Date(l.posted_at).toLocaleString() : '—';
+            const qText = (l.question_id || '—');
+            const statusBadge = l.status === 'success'
+                ? '<span class="tg-badge tg-badge-success">Success</span>'
+                : l.status === 'timeout'
+                    ? '<span class="tg-badge tg-badge-pending">Timeout</span>'
+                    : '<span class="tg-badge tg-badge-failed">Failed</span>';
+            const pollId = l.telegram_poll_id || '—';
+            const error = l.error_message ? `<span title="${l.error_message}">${l.error_message.substring(0,40)}${l.error_message.length > 40 ? '…' : ''}</span>` : '—';
+            return `<tr>
+                <td style="white-space:nowrap;">${date}</td>
+                <td>Q#${qText}</td>
+                <td>T#${l.target_id || '—'}</td>
+                <td>${statusBadge}</td>
+                <td style="font-size:11px;font-family:monospace;">${pollId}</td>
+                <td style="font-size:12px;color:var(--danger);">${error}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function updatePagination() {
+        const pg = document.getElementById('tgLogPagination');
+        pg.style.display = totalPages > 1 ? 'flex' : 'none';
+        document.getElementById('tgLogPageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+        document.getElementById('tgLogPrevBtn').disabled = currentPage <= 1;
+        document.getElementById('tgLogNextBtn').disabled = currentPage >= totalPages;
+    }
+})();
+</script>
+{% endblock %}
