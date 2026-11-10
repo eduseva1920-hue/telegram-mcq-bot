@@ -47,7 +47,7 @@ def settings_page():
 #  PARSE & BATCH API
 # ═══════════════════════════════════════════════════════════════════
 
-def _save_parsed_batch(result: dict, source_type: str = "paste", source_filename: str | None = None, raw_input: str | None = None):
+def _save_parsed_batch(result: dict, source_type: str = "paste", source_filename: "str | None" = None, raw_input: "str | None" = None):
     """Persist a parsed result dict into MCQImportBatch + MCQQuestion rows."""
     from models import db
     from models.mcq_batch import MCQImportBatch

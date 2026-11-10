@@ -351,7 +351,7 @@ def _extract_fields(block_lines: list[str]) -> dict:
     }
 
     generic_options: list[str] = []
-    current_field: str | None = None
+    current_field: "str | None" = None
 
     for line in block_lines:
         clean_line = re.sub(r'^\*\*([A-Za-z0-9_]+[\s*:-]+)\*\*', r'\1', line.strip())
