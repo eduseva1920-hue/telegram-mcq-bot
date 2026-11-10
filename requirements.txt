@@ -3,4 +3,5 @@ Flask-SQLAlchemy
 Flask-Migrate
 requests
 gunicorn
-python-dotenv # For local .env file support
+python-dotenv
+psycopg[binary]
