@@ -180,7 +180,7 @@ def parse_mcq_text(raw_text: str) -> dict[str, Any]:
     return _finalize_parsed_blocks(raw_blocks)
 
 
-def _try_parse_json_mcqs(text: str) -> list[dict[str, Any]] | None:
+def _try_parse_json_mcqs(text: str) -> "list[dict[str, Any]] | None":
     """Attempt to parse EduSeva JSON array format."""
     try:
         # Handle concatenated arrays ] [
